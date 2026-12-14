@@ -1,4 +1,3 @@
-// Timestamp Microservice
 
 var express = require('express');
 var cors = require('cors');
@@ -12,31 +11,42 @@ app.get('/', function (req, res) {
   res.sendFile(__dirname + '/views/index.html');
 });
 
-// Return the current timestamp when no date is provided,
-// or return the timestamp for the date in the URL.
-app.get('/api/:date?', function (req, res) {
+// Function to handle dates
+function getTimestamp(dateParam, res) {
   var date;
 
-  if (req.params.date === undefined) {
+  // Empty date means current time
+  if (dateParam === undefined || dateParam === '') {
     date = new Date();
-  } else if (/^\d+$/.test(req.params.date)) {
-    // Numeric URL values are Unix timestamps in milliseconds.
-    date = new Date(Number(req.params.date));
+  } else if (/^\d+$/.test(dateParam)) {
+    date = new Date(Number(dateParam));
   } else {
-    // Parse date strings such as 2015-12-25.
-    date = new Date(req.params.date);
+    date = new Date(dateParam);
   }
 
+  // Check invalid date
   if (isNaN(date.getTime())) {
-    return res.json({ error: 'Invalid Date' });
+    return res.json({ error: "Invalid Date" });
   }
 
-  res.json({
+  // Return Unix timestamp and UTC date
+  return res.json({
     unix: date.getTime(),
     utc: date.toUTCString()
   });
+}
+
+// Handle empty date parameter
+app.get('/api', function (req, res) {
+  getTimestamp(undefined, res);
 });
 
+// Handle date parameter
+app.get('/api/:date', function (req, res) {
+  getTimestamp(req.params.date, res);
+});
+
+// Start server
 var listener = app.listen(process.env.PORT || 3000, function () {
   console.log('Your app is listening on port ' + listener.address().port);
 });
